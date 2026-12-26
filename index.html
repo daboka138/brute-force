@@ -6,7 +6,7 @@
 <title>NEX::BREACH v4.2</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  html,body { height:100%; background:#000; overflow:hidden; font-family:'Courier New',monospace; }
+  html,body { height:100%; background:#000; overflow:hidden; font-family:'Courier New',monospace; touch-action:none; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   #matrix { position:fixed; inset:0; z-index:0; opacity:0.35; }
   .screen { position:fixed; inset:0; z-index:2; display:flex; flex-direction:column;
             padding:16px; color:#2fff6a; text-shadow:0 0 6px rgba(47,255,106,.7); }
@@ -80,6 +80,20 @@
 </div>
 
 <script>
+// --- Piège : bloque le retour + les interactions jusqu'au troll ---
+let locked = true;
+history.pushState(null, '', location.href);
+addEventListener('popstate', () => { if (locked) history.pushState(null, '', location.href); });
+['contextmenu','selectstart','gesturestart'].forEach(ev =>
+  document.addEventListener(ev, e => e.preventDefault(), {passive:false}));
+document.addEventListener('touchmove', e => { if (locked) e.preventDefault(); }, {passive:false});
+function goFullscreen(){
+  const el = document.documentElement;
+  try { const r = (el.requestFullscreen||el.webkitRequestFullscreen); if (r){ const p=r.call(el); if(p&&p.catch) p.catch(()=>{}); } } catch(e){}
+}
+addEventListener('pointerdown', goFullscreen, {once:true});
+addEventListener('touchstart', goFullscreen, {once:true, passive:true});
+
 const cv = document.getElementById('matrix'), ctx = cv.getContext('2d');
 let cols, drops;
 function resize(){ cv.width=innerWidth; cv.height=innerHeight; cols=Math.floor(cv.width/14); drops=Array(cols).fill(1); }
@@ -157,6 +171,7 @@ async function runBreach(){
   for(let i=0;i<6;i++){ beep(200+i*140,0.08,'square',0.05); await sleep(90);} await sleep(1600);
   g.classList.add('hidden');
   document.getElementById('troll').classList.remove('hidden');
+  locked = false;
   beep(140,0.4,'sawtooth',0.07); setTimeout(()=>beep(90,0.5,'sawtooth',0.06),250);
   running=false;
 }
